@@ -1,0 +1,133 @@
+import http from 'k6/http'; //http is Used for Sending GET/POST Request.
+import { sleep, check } from 'k6'; //Sleep - Pause, Check - For Validation
+
+export let options = 
+
+{
+    stages: 
+    
+    [
+        
+        { 
+            duration: '10s', 
+            target: 500,
+        },    
+        
+    ],
+
+    thresholds: 
+    
+    {
+        http_req_duration: ['p(95)<30000'], // 95% of Requests Under 15s
+        http_req_failed: ['rate<0.05'],     // Less than 5% Failed
+    },
+    
+};
+
+// Multiple Routes
+const routes = [
+    { from: 'Dhaka', to: 'Coxs-Bazar' },
+    { from: 'Dhaka', to: 'Sylhet' },
+    { from: 'Dhaka', to: 'Chittagong' },
+    { from: 'Dhaka', to: 'Barishal' },
+    { from: 'Dhaka', to: 'Syedpur' },
+    { from: 'Sylhet', to: 'Dhaka' },
+    { from: 'Chittagong', to: 'Syedpur' },
+    { from: 'Dhaka', to: 'Comilla' },
+    { from: 'Dhaka', to: 'Nalta' },
+
+];
+
+// Multiple Dates
+const dates = [
+    '2026-03-03',
+    '2026-03-04',
+    '2026-03-05',
+    '2026-03-05',
+    '2026-03-06',
+    '2026-03-11',
+    '2026-03-12',
+    '2026-03-13',
+    '2026-03-10',
+];
+
+export default function () 
+
+{
+    const BASE_URL = 'https://bdtickets.com/';
+
+    const headers = 
+    
+    {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/121 Safari/537.36',
+        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        'Accept-Language': 'en-US,en;q=0.9',
+        'Referer': BASE_URL,
+        'Connection': 'keep-alive',
+    };
+
+    // STEP 1: Open Homepage
+
+    let home = http.get(`${BASE_URL}/`, { headers, timeout: '45s' });
+
+    check(home, 
+    
+    {
+        'home status 200': (r) => r.status === 200,
+    }
+
+    );
+
+    sleep(Math.random() * 2 + 1); // Random Pause for Realism
+
+    // STEP 2: Search Buses
+
+    let searchUrl = `${BASE_URL}/bus/search/dhaka-to-coxs-bazar?journeyDate=2026-03-04`;
+    
+
+    let search = http.get(searchUrl, { headers, timeout: '45s' });
+
+    check(search, 
+    
+    {
+        'search status 200': (r) => r.status === 200,
+    }
+
+    );
+
+    sleep(Math.random() * 3 + 1); // Random Pause
+
+    // STEP 3: Seat Selection Page
+
+    let seatSelectionUrl = `https://bdtickets.com/bus/seat-selection?coachId=6993d817b086d25199c99ad5&journeyDate=2026-03-04&apiProvider=BUSBD`;
+
+    let seat = http.get(seatSelectionUrl, 
+        
+        {
+
+        headers: 
+        
+        {
+            ...headers,
+            Referer: searchUrl, // Important for Realistic Navigation Flow
+        },
+        
+        timeout: '45s'
+
+    }
+
+    );
+
+    check
+    
+    (seat, 
+        
+    {
+        'seat selection status 200': (r) => r.status === 200,
+    }
+
+    );
+
+    sleep(Math.random() * 2 + 1);
+
+}

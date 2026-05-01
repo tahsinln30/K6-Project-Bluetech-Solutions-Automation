@@ -1,0 +1,95 @@
+import http from 'k6/http'; //http is Used for Sending GET/POST Request.
+import { sleep, check } from 'k6'; //Sleep - Pause, Check - For Validation
+
+export let options = {
+    stages: 
+    
+    [
+        
+        { 
+            duration: '10s', 
+            target: 200,
+        },    
+        
+    ],
+
+    thresholds: 
+    
+    {
+        http_req_duration: ['p(95)<30000'], // 95% of Requests Under 15s
+        http_req_failed: ['rate<0.05'],     // Less than 5% Failed
+    },
+};
+
+export default function () 
+
+{
+    const BASE_URL = 'https://next.bdtickets.tech/';
+
+    const headers = 
+    
+    {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/121 Safari/537.36',
+        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        'Accept-Language': 'en-US,en;q=0.9',
+        'Referer': BASE_URL,
+        'Connection': 'keep-alive',
+    };
+
+    // STEP 1: Open Homepage
+
+    let home = http.get(`${BASE_URL}/`, { headers, timeout: '60s' });
+
+    check(home, 
+    
+    {
+        'home status 200': (r) => r.status === 200,
+    }
+
+    );
+
+    sleep(Math.random() * 2 + 1); // Random Pause for Realism
+
+    // STEP 2: Search Buses
+
+    let searchUrl = `${BASE_URL}/bus/search/dhaka-to-coxs-bazar?journeyDate=2026-02-26`;
+
+    let search = http.get(searchUrl, { headers, timeout: '60s' });
+
+    check(search, 
+    
+    {
+        'search status 200': (r) => r.status === 200,
+    }
+
+    );
+
+    sleep(Math.random() * 3 + 1); // Random Pause
+
+    // STEP 3: Seat Selection Page
+
+    let seatSelectionUrl = `https://next.bdtickets.tech/bus/seat-selection?coachId=6992f99cd399ec023381d173&journeyDate=2026-02-26&apiProvider=BUSBD`;
+
+    let seat = http.get(seatSelectionUrl, 
+        
+        {
+
+        headers: 
+        
+        {
+            ...headers,
+            Referer: searchUrl, // Important for Realistic Navigation Flow
+        },
+        
+        timeout: '60s'
+
+    });
+
+    check(seat, 
+        
+    {
+        'seat selection status 200': (r) => r.status === 200,
+    });
+
+    sleep(Math.random() * 2 + 1);
+}
